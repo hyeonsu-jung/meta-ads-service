@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 /** Meta 공식 Ads MCP 서버 (Streamable HTTP) */
 const MCP_SERVER_URL = "https://mcp.facebook.com/ads";
 const MCP_SERVER_NAME = "meta-ads";
-const MODEL = "claude-opus-4-8";
+const MODEL = "claude-sonnet-4-6";
 /** pause_turn(서버측 도구 루프 일시정지) 재개 최대 횟수 */
 const MAX_CONTINUATIONS = 8;
 
