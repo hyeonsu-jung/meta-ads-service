@@ -4,7 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 const MCP_SERVER_URL = "https://mcp.facebook.com/ads";
 const MCP_SERVER_NAME = "meta-ads";
 const MODEL = "anthropic/claude-sonnet-4.6";
-const OPENROUTER_ANTHROPIC_BASE_URL = "https://openrouter.ai/api/v1/anthropic";
+const OPENROUTER_ANTHROPIC_BASE_URL = "https://openrouter.ai/api";
 /** pause_turn(서버측 도구 루프 일시정지) 재개 최대 횟수 */
 const MAX_CONTINUATIONS = 8;
 
