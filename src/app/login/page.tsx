@@ -6,8 +6,13 @@ const ERROR_MESSAGES: Record<string, string> = {
   denied: "로그인이 취소되었습니다. 다시 시도해 주세요.",
   state: "인증 요청이 만료되었거나 유효하지 않습니다. 다시 시도해 주세요.",
   token: "Meta 인증 처리 중 오류가 발생했습니다. 다시 시도해 주세요.",
+  exchange:
+    "인증 코드를 토큰으로 교환하지 못했습니다. 앱 시크릿(META_APP_SECRET)과 Meta 앱의 리디렉션 URI 설정을 확인해 주세요.",
+  me: "Meta 사용자 정보 조회에 실패했습니다. 다시 시도해 주세요.",
+  session:
+    "서버에 SESSION_SECRET이 설정되지 않았습니다. 환경변수 등록 후 재배포해 주세요.",
   config:
-    "서버에 META_APP_ID / META_APP_SECRET이 설정되지 않았습니다. .env.local을 확인해 주세요.",
+    "서버에 META_APP_ID / META_APP_SECRET이 설정되지 않았습니다. 환경변수를 확인해 주세요.",
   expired: "세션이 만료되었습니다. 다시 로그인해 주세요.",
   api: "Meta API 조회에 실패했습니다. 다시 로그인해 주세요.",
 };

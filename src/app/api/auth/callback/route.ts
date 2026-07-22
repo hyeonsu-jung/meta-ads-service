@@ -39,6 +39,9 @@ export async function GET(req: NextRequest) {
   if (!appId || !appSecret) {
     return loginRedirect(baseUrl, "config");
   }
+  if (!process.env.SESSION_SECRET) {
+    return loginRedirect(baseUrl, "session");
+  }
 
   try {
     // 1) code → 단기 access token (redirect_uri는 로그인 시작 때와 동일해야 함)
@@ -53,7 +56,7 @@ export async function GET(req: NextRequest) {
     );
     if (!tokenRes.ok) {
       console.error("토큰 교환 실패:", await tokenRes.text());
-      return loginRedirect(baseUrl, "token");
+      return loginRedirect(baseUrl, "exchange");
     }
     const shortLived = (await tokenRes.json()) as { access_token: string };
 
@@ -84,7 +87,7 @@ export async function GET(req: NextRequest) {
     );
     if (!meRes.ok) {
       console.error("사용자 정보 조회 실패:", await meRes.text());
-      return loginRedirect(baseUrl, "token");
+      return loginRedirect(baseUrl, "me");
     }
     const me = (await meRes.json()) as { id: string; name: string };
 
