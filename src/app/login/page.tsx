@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
-import { isOAuthConfigured } from "@/lib/oauth";
+import { OAUTH_SCOPES, isOAuthConfigured } from "@/lib/oauth";
 
 const ERROR_MESSAGES: Record<string, string> = {
   denied: "로그인이 취소되었습니다. 다시 시도해 주세요.",
@@ -63,7 +63,7 @@ export default async function LoginPage({
         </a>
 
         <p className="mt-4 text-xs text-slate-400">
-          요청 권한: ads_read, business_management
+          요청 권한: {OAUTH_SCOPES.split(",").join(", ")}
         </p>
       </div>
     </div>

@@ -24,6 +24,19 @@ export default async function RootLayout({
               Nasmedia
             </span>
             {session && (
+              <nav className="ml-8 flex items-center gap-4 text-sm">
+                <a href="/" className="text-slate-600 transition hover:text-slate-900">
+                  대시보드
+                </a>
+                <a
+                  href="/assistant"
+                  className="text-slate-600 transition hover:text-slate-900"
+                >
+                  AI 어시스턴트
+                </a>
+              </nav>
+            )}
+            {session && (
               <div className="ml-auto flex items-center gap-3">
                 <span className="text-sm text-slate-600">
                   {session.userName}

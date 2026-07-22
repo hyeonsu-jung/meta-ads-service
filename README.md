@@ -20,7 +20,7 @@ Next.js 15 (App Router) + TypeScript + Tailwind CSS 4 기반입니다.
    - 개발: `http://localhost:3000/api/auth/callback`
    - 운영: `https://<서비스도메인>/api/auth/callback`
 4. 앱 대시보드에서 **앱 ID / 앱 시크릿 코드** 확인
-5. 권한: `ads_read`, `business_management`
+5. 권한: `ads_read`, `ads_management`, `business_management`
    - 개발 모드에서는 앱의 관리자/개발자/테스터 역할 사용자만 로그인 가능
    - 전사 사용자 대상 오픈 시 앱 검수(Advanced Access) 필요
 
@@ -34,19 +34,36 @@ npm run dev
 
 http://localhost:3000 접속 → Meta 로그인 → 광고계정 대시보드
 
+## AI 어시스턴트 (Ads MCP 연동)
+
+`/assistant` 페이지는 **Meta 공식 Ads MCP 서버**(`https://mcp.facebook.com/ads`)와 연동된
+광고 운영 채팅 어시스턴트입니다.
+
+- 백엔드가 Claude API(Anthropic)의 **MCP 커넥터**로 요청을 보내면, Claude가 MCP 도구
+  (계정/캠페인 조회, 성과 리포팅, 인사이트, 활동 로그, 광고 관리 등)를 서버사이드로 호출합니다.
+- MCP 서버 인증에는 **로그인한 사용자의 Meta OAuth 토큰**이 그대로 사용되므로,
+  사용자는 본인이 권한을 가진 계정만 조회·관리할 수 있습니다.
+- 캠페인 생성·수정 등 상태 변경 작업은 어시스턴트가 실행 전 반드시 사용자 확인을 받도록
+  시스템 프롬프트에 정의되어 있습니다.
+- 필요 환경변수: `ANTHROPIC_API_KEY`
+
 ## 구조
 
 ```
 src/lib/oauth.ts                    # OAuth 상수/설정 (scope, redirect_uri 등)
 src/lib/session.ts                  # 암호화 쿠키 세션 (AES-256-GCM)
 src/lib/meta.ts                     # Graph API 클라이언트 (/me/adaccounts 페이지네이션)
+src/lib/assistant.ts                # Claude API + Ads MCP 커넥터 (pause_turn 재개 포함)
 src/app/login/page.tsx              # 로그인 페이지
 src/app/api/auth/login/route.ts     # OAuth 시작 (Meta 동의 화면으로 리다이렉트)
 src/app/api/auth/callback/route.ts  # code→token 교환, 세션 발급
 src/app/api/auth/logout/route.ts    # 세션 삭제
 src/app/page.tsx                    # 대시보드 (로그인 필수)
+src/app/assistant/page.tsx          # AI 어시스턴트 채팅 (로그인 필수)
+src/app/api/assistant/route.ts      # POST /api/assistant — 어시스턴트 응답 생성
 src/app/api/accounts/route.ts       # GET /api/accounts — 계정 목록 JSON API (로그인 필수)
 src/components/AccountsTable.tsx    # 검색/상태/비즈니스 필터 테이블
+src/components/AssistantChat.tsx    # 채팅 UI
 ```
 
 ## 환경변수 (.env.local)
@@ -58,6 +75,7 @@ src/components/AccountsTable.tsx    # 검색/상태/비즈니스 필터 테이�
 | `META_API_VERSION` | Graph API 버전 (기본 v23.0) |
 | `APP_URL` | 서비스 기본 URL — OAuth 콜백 주소의 기준 |
 | `SESSION_SECRET` | 세션 쿠키 암호화 키 (긴 랜덤 문자열) |
+| `ANTHROPIC_API_KEY` | Claude API 키 — AI 어시스턴트 기능에 필요 |
 
 ## 주의
 
