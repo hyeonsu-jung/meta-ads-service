@@ -45,7 +45,7 @@ http://localhost:3000 접속 → Meta 로그인 → 광고계정 대시보드
   사용자는 본인이 권한을 가진 계정만 조회·관리할 수 있습니다.
 - 캠페인 생성·수정 등 상태 변경 작업은 어시스턴트가 실행 전 반드시 사용자 확인을 받도록
   시스템 프롬프트에 정의되어 있습니다.
-- 필요 환경변수: `ANTHROPIC_API_KEY`
+- 필요 환경변수: `OPENROUTER_API_KEY`
 
 ## 구조
 
@@ -75,7 +75,7 @@ src/components/AssistantChat.tsx    # 채팅 UI
 | `META_API_VERSION` | Graph API 버전 (기본 v23.0) |
 | `APP_URL` | 서비스 기본 URL — OAuth 콜백 주소의 기준 |
 | `SESSION_SECRET` | 세션 쿠키 암호화 키 (긴 랜덤 문자열) |
-| `ANTHROPIC_API_KEY` | Claude API 키 — AI 어시스턴트 기능에 필요 |
+| `OPENROUTER_API_KEY` | OpenRouter API 키 — AI 어시스턴트 기능에 필요 |
 
 ## 주의
 

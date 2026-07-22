@@ -25,9 +25,9 @@ export async function POST(req: NextRequest) {
   if (!session) {
     return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
   }
-  if (!process.env.ANTHROPIC_API_KEY) {
+  if (!process.env.OPENROUTER_API_KEY) {
     return NextResponse.json(
-      { error: "서버에 ANTHROPIC_API_KEY가 설정되지 않았습니다." },
+      { error: "서버에 OPENROUTER_API_KEY가 설정되지 않았습니다." },
       { status: 503 },
     );
   }
@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
     if (e instanceof Anthropic.AuthenticationError) {
       console.error("Anthropic 인증 실패:", e.message);
       return NextResponse.json(
-        { error: "ANTHROPIC_API_KEY가 유효하지 않습니다." },
+        { error: "OPENROUTER_API_KEY가 유효하지 않습니다." },
         { status: 502 },
       );
     }
@@ -74,13 +74,16 @@ export async function POST(req: NextRequest) {
     if (e instanceof Anthropic.APIError) {
       console.error(`Anthropic API 오류 ${e.status}:`, e.message);
       return NextResponse.json(
-        { error: "AI 응답 생성에 실패했습니다. 잠시 후 다시 시도해 주세요." },
+        { error: `AI 응답 생성에 실패했습니다. (${e.status}: ${e.message})` },
         { status: 502 },
       );
     }
     console.error("어시스턴트 처리 실패:", e);
+    // 원인 파악을 위해 예외 종류와 메시지를 함께 반환한다 (사내 도구)
+    const detail =
+      e instanceof Error ? `${e.name}: ${e.message}` : String(e);
     return NextResponse.json(
-      { error: "요청 처리 중 오류가 발생했습니다." },
+      { error: `요청 처리 중 오류가 발생했습니다. (${detail})` },
       { status: 500 },
     );
   }

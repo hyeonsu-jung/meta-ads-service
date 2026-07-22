@@ -3,7 +3,8 @@ import Anthropic from "@anthropic-ai/sdk";
 /** Meta 공식 Ads MCP 서버 (Streamable HTTP) */
 const MCP_SERVER_URL = "https://mcp.facebook.com/ads";
 const MCP_SERVER_NAME = "meta-ads";
-const MODEL = "claude-sonnet-4-6";
+const MODEL = "anthropic/claude-sonnet-4.6";
+const OPENROUTER_ANTHROPIC_BASE_URL = "https://openrouter.ai/api/v1/anthropic";
 /** pause_turn(서버측 도구 루프 일시정지) 재개 최대 횟수 */
 const MAX_CONTINUATIONS = 8;
 
@@ -42,7 +43,10 @@ export async function runAssistant(
   history: ChatTurn[],
   metaAccessToken: string,
 ): Promise<AssistantResult> {
-  const client = new Anthropic();
+  const client = new Anthropic({
+    apiKey: process.env.OPENROUTER_API_KEY,
+    baseURL: OPENROUTER_ANTHROPIC_BASE_URL,
+  });
 
   const messages: Anthropic.Beta.BetaMessageParam[] = history.map((t) => ({
     role: t.role,
