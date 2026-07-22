@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { GRAPH_BASE, apiVersion, appUrl, redirectUri } from "@/lib/oauth";
+import {
+  GRAPH_BASE,
+  apiVersion,
+  redirectUri,
+  resolveBaseUrl,
+} from "@/lib/oauth";
 import {
   OAUTH_STATE_COOKIE,
   SESSION_COOKIE,
@@ -7,47 +12,48 @@ import {
   type Session,
 } from "@/lib/session";
 
-function loginRedirect(error: string): NextResponse {
-  const res = NextResponse.redirect(new URL(`/login?error=${error}`, appUrl()));
+function loginRedirect(baseUrl: string, error: string): NextResponse {
+  const res = NextResponse.redirect(new URL(`/login?error=${error}`, baseUrl));
   res.cookies.delete(OAUTH_STATE_COOKIE);
   return res;
 }
 
 export async function GET(req: NextRequest) {
+  const baseUrl = resolveBaseUrl(req);
   const params = req.nextUrl.searchParams;
 
   // 사용자가 동의 화면에서 취소한 경우
   if (params.get("error")) {
-    return loginRedirect("denied");
+    return loginRedirect(baseUrl, "denied");
   }
 
   const code = params.get("code");
   const state = params.get("state");
   const savedState = req.cookies.get(OAUTH_STATE_COOKIE)?.value;
   if (!code || !state || !savedState || state !== savedState) {
-    return loginRedirect("state");
+    return loginRedirect(baseUrl, "state");
   }
 
   const appId = process.env.META_APP_ID;
   const appSecret = process.env.META_APP_SECRET;
   if (!appId || !appSecret) {
-    return loginRedirect("config");
+    return loginRedirect(baseUrl, "config");
   }
 
   try {
-    // 1) code → 단기 access token
+    // 1) code → 단기 access token (redirect_uri는 로그인 시작 때와 동일해야 함)
     const tokenRes = await fetch(
       `${GRAPH_BASE}/${apiVersion()}/oauth/access_token?` +
         new URLSearchParams({
           client_id: appId,
           client_secret: appSecret,
-          redirect_uri: redirectUri(),
+          redirect_uri: redirectUri(req),
           code,
         }).toString(),
     );
     if (!tokenRes.ok) {
       console.error("토큰 교환 실패:", await tokenRes.text());
-      return loginRedirect("token");
+      return loginRedirect(baseUrl, "token");
     }
     const shortLived = (await tokenRes.json()) as { access_token: string };
 
@@ -78,7 +84,7 @@ export async function GET(req: NextRequest) {
     );
     if (!meRes.ok) {
       console.error("사용자 정보 조회 실패:", await meRes.text());
-      return loginRedirect("token");
+      return loginRedirect(baseUrl, "token");
     }
     const me = (await meRes.json()) as { id: string; name: string };
 
@@ -89,7 +95,7 @@ export async function GET(req: NextRequest) {
       expiresAt: Date.now() + expiresInSec * 1000,
     };
 
-    const res = NextResponse.redirect(new URL("/", appUrl()));
+    const res = NextResponse.redirect(new URL("/", baseUrl));
     res.cookies.set(SESSION_COOKIE, sealSession(session), {
       httpOnly: true,
       sameSite: "lax",
@@ -101,6 +107,6 @@ export async function GET(req: NextRequest) {
     return res;
   } catch (e) {
     console.error("OAuth 콜백 처리 실패:", e);
-    return loginRedirect("token");
+    return loginRedirect(baseUrl, "token");
   }
 }
