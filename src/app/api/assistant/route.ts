@@ -73,6 +73,21 @@ export async function POST(req: NextRequest) {
     }
     if (e instanceof Anthropic.APIError) {
       console.error(`Anthropic API 오류 ${e.status}:`, e.message);
+      const isOpenRouterMcpFormatError =
+        e.status === 400 &&
+        process.env.OPENROUTER_API_KEY &&
+        /tools|mcp_toolset|Invalid Anthropic Messages API request|Unknown/i.test(
+          e.message,
+        );
+      if (isOpenRouterMcpFormatError) {
+        return NextResponse.json(
+          {
+            error:
+              "OpenRouter 경유 시 Anthropic MCP toolset 포맷이 거부되었습니다. 현재 설정으로는 Ads MCP 도구 호출이 불가할 수 있습니다. (Anthropic API 직접 연동 필요)",
+          },
+          { status: 502 },
+        );
+      }
       return NextResponse.json(
         { error: `AI 응답 생성에 실패했습니다. (${e.status}: ${e.message})` },
         { status: 502 },
