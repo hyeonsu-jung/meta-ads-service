@@ -54,12 +54,23 @@ export async function runAssistant(
   const toolsUsed = new Set<string>();
   let reply = "";
 
+  // 누적 토큰 사용량 (캐시 효과 확인용)
+  let inputTokens = 0;
+  let outputTokens = 0;
+  let cacheRead = 0;
+  let cacheWrite = 0;
+
   for (let i = 0; i < MAX_CONTINUATIONS; i++) {
     const response = await client.beta.messages.create({
       model: MODEL,
       max_tokens: 16000,
       thinking: { type: "adaptive" },
-      system: SYSTEM_PROMPT,
+      // 시스템 블록에 캐시 브레이크포인트를 두면, 렌더 순서(tools → system)상
+      // 그 앞의 MCP 툴 스키마(대용량)까지 함께 캐시된다. 왕복·후속 질문에서
+      // 이 거대한 프리픽스가 읽기 요금(약 1/10)으로 처리돼 비용이 크게 준다.
+      system: [
+        { type: "text", text: SYSTEM_PROMPT, cache_control: CACHE_CONTROL },
+      ],
       betas: ["mcp-client-2025-11-20"],
       mcp_servers: [
         {
@@ -70,8 +81,14 @@ export async function runAssistant(
         },
       ],
       tools: [{ type: "mcp_toolset", mcp_server_name: MCP_SERVER_NAME }],
-      messages,
+      messages: withConversationCache(messages),
     });
+
+    const u = response.usage;
+    inputTokens += u.input_tokens;
+    outputTokens += u.output_tokens;
+    cacheRead += u.cache_read_input_tokens ?? 0;
+    cacheWrite += u.cache_creation_input_tokens ?? 0;
 
     for (const block of response.content) {
       if (block.type === "text") {
@@ -89,5 +106,35 @@ export async function runAssistant(
     break;
   }
 
+  console.log(
+    `[assistant] input=${inputTokens} output=${outputTokens} ` +
+      `cacheRead=${cacheRead} cacheWrite=${cacheWrite}`,
+  );
+
   return { reply: reply.trim(), toolsUsed: [...toolsUsed] };
+}
+
+const CACHE_CONTROL: Anthropic.Beta.BetaCacheControlEphemeral = {
+  type: "ephemeral",
+};
+
+/**
+ * 마지막 사용자 턴(문자열 콘텐츠)에 캐시 브레이크포인트를 추가해 대화 이력을
+ * 캐시한다. assistant/도구 블록(배열 콘텐츠)에는 손대지 않아 안전하다.
+ */
+function withConversationCache(
+  messages: Anthropic.Beta.BetaMessageParam[],
+): Anthropic.Beta.BetaMessageParam[] {
+  if (messages.length === 0) return messages;
+  const last = messages[messages.length - 1];
+  if (typeof last.content !== "string") return messages;
+  return [
+    ...messages.slice(0, -1),
+    {
+      role: last.role,
+      content: [
+        { type: "text", text: last.content, cache_control: CACHE_CONTROL },
+      ],
+    },
+  ];
 }
