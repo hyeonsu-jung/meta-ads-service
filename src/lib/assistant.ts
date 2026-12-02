@@ -33,6 +33,7 @@ Meta 공식 Ads MCP 서버의 도구를 사용해, 로그인한 사용자가 접
 - 광고계정 ID가 명시되지 않았고 문맥으로도 특정할 수 없으면, 계정 목록을 조회해 어떤 계정을 대상으로 할지 물어보세요.
 - 금액은 계정 통화 기준으로 표시하고, KRW는 소수점 없이 천 단위 구분자로 표기하세요.
 - 한국어로 간결하고 명확하게 답변하세요. 여러 항목을 나열할 때는 마크다운 표나 목록을 사용하세요.
+- 답변은 핵심 요약을 먼저 제시하고, 내용이 길면 짧은 문단과 마크다운 제목으로 나누세요. 중요한 수치와 결론은 굵게 표시하고, 비교에는 표를 활용하세요.
 - 도구 호출이 권한 오류로 실패하면, 해당 계정에 대한 권한이 없거나 Ads MCP 롤아웃 대상이 아닐 수 있음을 안내하세요.`;
 
 /**
@@ -42,6 +43,7 @@ Meta 공식 Ads MCP 서버의 도구를 사용해, 로그인한 사용자가 접
 export async function runAssistant(
   history: ChatTurn[],
   metaAccessToken: string,
+  signal?: AbortSignal,
 ): Promise<AssistantResult> {
   // ANTHROPIC_API_KEY를 환경변수에서 자동으로 읽는다.
   const client = new Anthropic();
@@ -82,7 +84,7 @@ export async function runAssistant(
       ],
       tools: [{ type: "mcp_toolset", mcp_server_name: MCP_SERVER_NAME }],
       messages: withConversationCache(messages),
-    });
+    }, { signal });
 
     const u = response.usage;
     inputTokens += u.input_tokens;

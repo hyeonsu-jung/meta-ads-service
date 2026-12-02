@@ -55,9 +55,12 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const result = await runAssistant(messages, session.accessToken);
+    const result = await runAssistant(messages, session.accessToken, req.signal);
     return NextResponse.json(result);
   } catch (e) {
+    if (req.signal.aborted || (e instanceof Error && e.name === "AbortError")) {
+      return new Response(null, { status: 499 });
+    }
     if (e instanceof Anthropic.AuthenticationError) {
       console.error("Anthropic 인증 실패:", e.message);
       return NextResponse.json(

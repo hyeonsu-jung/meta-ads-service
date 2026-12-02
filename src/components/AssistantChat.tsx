@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import AssistantMarkdown from "@/components/AssistantMarkdown";
 
 interface ChatMessage {
   role: "user" | "assistant";
@@ -19,7 +20,20 @@ export default function AssistantChat() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const controllerRef = useRef<AbortController | null>(null);
+  const startedAtRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!loading) return;
+    const timer = window.setInterval(() => {
+      if (startedAtRef.current !== null) {
+        setElapsedSeconds(Math.floor((Date.now() - startedAtRef.current) / 1000));
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [loading]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -34,6 +48,10 @@ export default function AssistantChat() {
     setInput("");
     setError(null);
     setLoading(true);
+    setElapsedSeconds(0);
+    startedAtRef.current = Date.now();
+    const controller = new AbortController();
+    controllerRef.current = controller;
 
     try {
       const res = await fetch("/api/assistant", {
@@ -42,6 +60,7 @@ export default function AssistantChat() {
         body: JSON.stringify({
           messages: nextMessages.map(({ role, content }) => ({ role, content })),
         }),
+        signal: controller.signal,
       });
       const data = await res.json();
       if (!res.ok) {
@@ -56,14 +75,32 @@ export default function AssistantChat() {
         },
       ]);
     } catch (e) {
+      if (e instanceof Error && e.name === "AbortError") {
+        setMessages(messages);
+        setInput(content);
+        setError("답변 생성을 중지했습니다. 질문을 수정하거나 다시 전송할 수 있습니다.");
+        return;
+      }
       setError(e instanceof Error ? e.message : "요청에 실패했습니다.");
       // 실패한 사용자 메시지는 입력창에 복원해 재시도할 수 있게 한다
       setMessages(messages);
       setInput(content);
     } finally {
+      controllerRef.current = null;
+      startedAtRef.current = null;
       setLoading(false);
     }
   }
+
+  function stopGeneration() {
+    controllerRef.current?.abort();
+  }
+
+  const loadingMessage = elapsedSeconds < 15
+    ? "Meta 광고 데이터와 질문을 확인하고 있습니다. 보통 10~30초 정도 걸립니다."
+    : elapsedSeconds < 60
+      ? "광고 데이터를 조회하고 답변을 정리하고 있습니다. 조회 범위에 따라 1분가량 걸릴 수 있습니다."
+      : "여러 광고 데이터를 분석 중입니다. 복잡한 요청은 수 분이 걸릴 수 있으며, 원하면 중지할 수 있습니다.";
 
   return (
     <div className="flex h-[70vh] flex-col rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -99,7 +136,7 @@ export default function AssistantChat() {
                   : "max-w-[85%] rounded-2xl rounded-bl-sm bg-slate-100 px-4 py-2.5 text-sm text-slate-800"
               }
             >
-              <div className="whitespace-pre-wrap break-words">{m.content}</div>
+              {m.role === "assistant" ? <AssistantMarkdown content={m.content} /> : <div className="whitespace-pre-wrap break-words">{m.content}</div>}
               {m.toolsUsed && m.toolsUsed.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1 border-t border-slate-200 pt-2">
                   {m.toolsUsed.map((t) => (
@@ -122,9 +159,7 @@ export default function AssistantChat() {
               <span className="inline-block h-2 w-2 animate-bounce rounded-full bg-slate-400 [animation-delay:0ms]" />
               <span className="inline-block h-2 w-2 animate-bounce rounded-full bg-slate-400 [animation-delay:150ms]" />
               <span className="inline-block h-2 w-2 animate-bounce rounded-full bg-slate-400 [animation-delay:300ms]" />
-              <span className="ml-1">
-                Meta 광고 데이터를 조회하고 있습니다… (최대 수십 초 걸릴 수 있어요)
-              </span>
+              <span className="ml-1">{loadingMessage} · {elapsedSeconds}초 경과</span>
             </div>
           </div>
         )}
@@ -164,6 +199,15 @@ export default function AssistantChat() {
         >
           전송
         </button>
+        {loading && (
+          <button
+            type="button"
+            onClick={stopGeneration}
+            className="rounded-lg border border-red-300 px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50"
+          >
+            중지
+          </button>
+        )}
       </form>
     </div>
   );
