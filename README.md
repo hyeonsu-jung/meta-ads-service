@@ -7,7 +7,7 @@ Next.js 15 (App Router) + TypeScript + Tailwind CSS 4 기반입니다.
 ## 동작 방식
 
 1. 미로그인 사용자는 `/login`으로 리다이렉트됩니다.
-2. "Meta로 로그인" 클릭 → Meta OAuth 동의 화면 (`ads_read`, `business_management` 권한 요청)
+2. "Meta로 로그인" 클릭 → Meta OAuth 동의 화면 (`ads_mcp_management`, `ads_read`, `ads_management`, `business_management` 권한 요청)
 3. `/api/auth/callback`에서 인증 코드를 access token으로 교환하고, 장기 토큰(약 60일)으로 연장
 4. 토큰은 AES-256-GCM으로 암호화되어 httpOnly 쿠키 세션에 저장됩니다 (서버 DB 없음)
 5. 대시보드는 세션 토큰으로 Graph API `/me/adaccounts`를 실시간 조회합니다
@@ -20,7 +20,9 @@ Next.js 15 (App Router) + TypeScript + Tailwind CSS 4 기반입니다.
    - 개발: `http://localhost:3000/api/auth/callback`
    - 운영: `https://<서비스도메인>/api/auth/callback`
 4. 앱 대시보드에서 **앱 ID / 앱 시크릿 코드** 확인
-5. 권한: `ads_read`, `ads_management`, `business_management`
+5. 사용 사례에 **Create & manage ads with ads MCP server**를 추가하고 다음 권한을 설정합니다.
+   - Ads MCP 필수 권한: `ads_mcp_management` 및 `ads_read` 또는 `ads_management`
+   - 앱에서 요청하는 전체 권한: `ads_mcp_management`, `ads_read`, `ads_management`, `business_management`
    - 개발 모드에서는 앱의 관리자/개발자/테스터 역할 사용자만 로그인 가능
    - 전사 사용자 대상 오픈 시 앱 검수(Advanced Access) 필요
 

@@ -3,7 +3,8 @@ import type { NextRequest } from "next/server";
 export const GRAPH_BASE = "https://graph.facebook.com";
 
 /** 광고계정 조회 + Ads MCP 서버 연동(리포팅·광고 관리)에 필요한 권한 */
-export const OAUTH_SCOPES = "ads_read,ads_management,business_management";
+export const OAUTH_SCOPES =
+  "ads_mcp_management,ads_read,ads_management,business_management";
 
 export function apiVersion(): string {
   return process.env.META_API_VERSION ?? "v23.0";
